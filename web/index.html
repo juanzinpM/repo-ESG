@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MetaESG – acompanhamento de metas ESG</title>
+  <link rel="icon" href="favicon.svg">
+  <link rel="stylesheet" href="css/estilo.css">
+
+  <script src="lib/d3.min.js"></script>
+</head>
+<body>
+
+<header class="barra">
+  <div class="barra-interna">
+    <a class="marca" href="#painel" aria-label="MetaESG, ir para o painel">
+      <svg class="marca-icone" viewBox="0 0 32 32" aria-hidden="true">
+        <line x1="4" y1="16" x2="28" y2="16" />
+        <line x1="4" y1="11" x2="4" y2="21" />
+        <line x1="28" y1="11" x2="28" y2="21" />
+        <circle cx="19" cy="16" r="4.5" />
+      </svg>
+      <span>MetaESG</span>
+    </a>
+    <nav class="abas" aria-label="Seções">
+      <a href="#painel" data-pagina="painel">Painel</a>
+      <a href="#indicadores" data-pagina="indicadores">Indicadores</a>
+      <a href="#coleta" data-pagina="coleta">Lançar dados</a>
+      <a href="#riscos" data-pagina="riscos">Riscos</a>
+      <a href="#transparencia" data-pagina="transparencia">Relatório</a>
+    </nav>
+    <div class="barra-direita">
+      <span id="selo-integridade" class="integridade"></span>
+      <button class="botao-texto" id="btn-atualizar" type="button">Atualizar</button>
+    </div>
+  </div>
+</header>
+
+<main class="pagina-principal">
+  <p class="contexto" id="empresa">Carregando…</p>
+  <p class="aviso" id="aviso-ficticio" hidden>Demonstração com empresa e números fictícios.</p>
+
+  <section class="pagina" id="pagina-painel">
+    <div class="abertura">
+      <h1 id="manchete">Carregando metas…</h1>
+      <p class="resumo-indice" id="resumo-indice"></p>
+    </div>
+
+    <section class="bloco" aria-labelledby="t-trilhas">
+      <div class="bloco-topo">
+        <h2 id="t-trilhas">Onde cada meta está</h2>
+        <div class="legenda-trilha" aria-hidden="true">
+          <span><i class="lt-atual"></i>valor atual</span>
+          <span><i class="lt-plano"></i>onde deveria estar hoje</span>
+          <span><i class="lt-proj"></i>onde chega no prazo, no ritmo atual</span>
+        </div>
+      </div>
+      <p class="nota-bloco">Cada linha vai da linha de base (esquerda) até o alvo (direita). Clique em uma meta para ver o histórico.</p>
+      <div id="trilhas" class="trilhas"></div>
+    </section>
+
+    <div class="duas-colunas">
+      <section class="bloco" aria-labelledby="t-riscos">
+        <div class="bloco-topo"><h2 id="t-riscos">Riscos que pedem resposta</h2>
+          <a href="#riscos" class="link">Ver todos</a></div>
+        <ul class="lista-alertas" id="painel-alertas"></ul>
+      </section>
+      <section class="bloco" aria-labelledby="t-historico">
+        <div class="bloco-topo"><h2 id="t-historico">Índice ESG nos últimos 12 meses</h2></div>
+        <div class="legenda" id="legenda-historico"></div>
+        <div class="grafico" id="grafico-historico"></div>
+      </section>
+    </div>
+
+    <section class="bloco" aria-labelledby="t-melhorias">
+      <div class="bloco-topo"><h2 id="t-melhorias">Por onde começar</h2></div>
+      <p class="nota-bloco">Ordem de prioridade e quantos pontos o índice ganharia se a meta voltasse ao planejado.</p>
+      <ol class="lista-melhorias" id="painel-melhorias"></ol>
+    </section>
+  </section>
+
+  <section class="pagina" id="pagina-indicadores" hidden>
+    <div class="linha-filtros">
+      <label>Indicador
+        <select id="sel-indicador"></select>
+      </label>
+    </div>
+    <h1 class="titulo-pagina" id="ind-titulo"></h1>
+    <p class="descricao" id="ind-descricao"></p>
+    <dl class="numeros" id="ind-kpis"></dl>
+    <div class="legenda" id="legenda-serie"></div>
+    <div class="grafico grafico-alto" id="grafico-serie"></div>
+    <section class="bloco">
+      <div class="bloco-topo"><h2>Últimas medições</h2></div>
+      <p class="nota-bloco">O código de integridade muda se alguém alterar o valor depois do registro.</p>
+      <div class="tabela-rolagem">
+        <table class="tabela" id="tabela-medicoes">
+          <thead><tr><th>Nº</th><th>Mês</th><th class="num">Valor</th><th>Origem</th>
+            <th>Situação</th><th>Registrada em</th><th>Código de integridade</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+  </section>
+
+  <section class="pagina" id="pagina-coleta" hidden>
+    <h1 class="titulo-pagina">Lançar dados</h1>
+    <div class="duas-colunas">
+      <section class="bloco">
+        <h2>Um valor por vez</h2>
+        <form id="form-medicao" class="formulario">
+          <label>Indicador <select name="codigo" id="form-indicador" required></select></label>
+          <label>Mês de referência
+            <input type="month" name="periodo" required></label>
+          <label>Valor <span class="unidade" id="form-unidade"></span>
+            <input type="text" name="valor" inputmode="decimal" placeholder="1.045,7" required></label>
+          <label>Observação <input type="text" name="observacao" maxlength="200"
+                                   placeholder="De onde veio o número, por exemplo a fatura de outubro"></label>
+          <button type="submit" class="botao">Registrar medição</button>
+        </form>
+        <div class="mensagem" id="msg-medicao" role="status"></div>
+      </section>
+      <section class="bloco">
+        <h2>Vários valores de uma planilha</h2>
+        <p class="descricao">Salve a planilha em CSV com as colunas codigo;periodo;valor;observacao, uma medição por linha.
+          <a href="modelo-importacao.csv" download>Baixar um modelo</a>.</p>
+        <form id="form-csv" class="formulario">
+          <label>Arquivo CSV <input type="file" name="arquivo" accept=".csv,text/csv" required></label>
+          <button type="submit" class="botao">Importar planilha</button>
+        </form>
+        <div class="mensagem" id="msg-csv" role="status"></div>
+        <h2 class="espaco-acima">Medidores automáticos</h2>
+        <p class="descricao">Os medidores de energia e de emissões enviam uma leitura por minuto enquanto o sistema está aberto.</p>
+        <button class="botao-secundario" id="btn-sensores" type="button">Ler medidores agora</button>
+        <div class="mensagem" id="msg-sensores" role="status"></div>
+      </section>
+    </div>
+    <section class="bloco">
+      <div class="bloco-topo"><h2>Valores para conferir</h2></div>
+      <p class="nota-bloco">Valores muito diferentes dos meses anteriores ficam fora dos cálculos até alguém confirmar ou lançar o valor certo.</p>
+      <div class="tabela-rolagem">
+        <table class="tabela" id="tabela-suspeitas">
+          <thead><tr><th>Nº</th><th>Indicador</th><th>Mês</th><th class="num">Valor</th>
+            <th>Motivo</th><th></th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+  </section>
+
+  <section class="pagina" id="pagina-riscos" hidden>
+    <h1 class="titulo-pagina">Riscos e prioridades</h1>
+    <section class="bloco">
+      <ul class="lista-alertas lista-alertas-completa" id="riscos-alertas"></ul>
+    </section>
+    <section class="bloco">
+      <div class="bloco-topo"><h2>Prioridades de melhoria</h2></div>
+      <div class="tabela-rolagem">
+        <table class="tabela" id="tabela-melhorias">
+          <thead><tr><th>Ordem</th><th>Indicador</th><th>Situação</th><th class="num">Progresso</th>
+            <th class="num">Planejado</th><th class="num">Ganho no índice</th><th>Ação recomendada</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+  </section>
+
+  <section class="pagina" id="pagina-transparencia" hidden>
+    <div class="relatorio" id="relatorio">
+      <div class="bloco-topo">
+        <h1 class="titulo-pagina">Relatório de desempenho ESG</h1>
+        <div class="acoes-relatorio">
+          <button class="botao-secundario" type="button" onclick="window.print()">Imprimir ou salvar PDF</button>
+          <a class="botao-secundario" href="/api/exportacao/medicoes.csv">Baixar todas as medições</a>
+        </div>
+      </div>
+      <div id="relatorio-conteudo"></div>
+    </div>
+  </section>
+</main>
+
+<footer class="rodape" id="menu-rodape"></footer>
+<div class="dica-flutuante" id="tooltip" role="tooltip" hidden></div>
+<script src="js/app.js"></script>
+</body>
+</html>

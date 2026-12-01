@@ -1,0 +1,39 @@
+erDiagram
+    INDICADOR ||--o{ META : "é acompanhado por"
+    INDICADOR ||--o{ MEDICAO : "é medido por"
+    INDICADOR {
+        bigserial id PK
+        varchar codigo UK
+        varchar nome
+        varchar pilar
+        varchar unidade
+        varchar agregacao
+        varchar referencia
+        varchar descricao
+    }
+    META {
+        bigserial id PK
+        varchar tipo
+        bigint indicador_id FK
+        varchar descricao
+        double valor_base
+        char periodo_base
+        double valor_alvo
+        char prazo
+        smallint peso
+        varchar acao_sugerida
+        varchar alinhamento
+    }
+    MEDICAO {
+        bigserial id PK
+        bigint indicador_id FK
+        char periodo
+        double valor
+        varchar origem
+        varchar observacao
+        timestamptz registrado_em
+        varchar status
+        varchar motivo_status
+        char hash_anterior
+        char hash
+    }

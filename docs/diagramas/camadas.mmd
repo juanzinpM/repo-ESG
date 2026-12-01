@@ -1,0 +1,62 @@
+classDiagram
+    direction LR
+    class FonteDeDados {
+        <<interface>>
+        +nome() String
+        +coletar() List~LeituraBruta~
+    }
+    class ImportadorCsv
+    class SimuladorSensores
+    class RegraValidacao {
+        <<interface>>
+        +avaliar(Medicao, ContextoValidacao) Veredito
+    }
+    class ServicoColeta {
+        +registrar(LeituraBruta) Medicao
+        +coletar(FonteDeDados) ResumoColeta
+        +confirmar(long, String) Medicao
+        +verificarIntegridade() Resultado
+    }
+    class CadeiaIntegridade {
+        +calcular(Medicao, String)$ String
+        +verificar(List)$ Resultado
+    }
+    class ServicoAnalise {
+        +avaliarMetas() List~ResultadoMeta~
+        +indice(List) IndiceEsg
+        +historicoIndice(int) List
+        +alertas(List, Resultado) List~Alerta~
+        +melhorias(List, int) List~Melhoria~
+    }
+    class AvaliadorMeta {
+        +avaliar(Meta, SerieTemporal) ResultadoMeta
+    }
+    class RegressaoLinear {
+        +ajustar(double[], double[])$ Ajuste
+    }
+    class Repositorio~T~ {
+        <<interface>>
+        +salvar(T) T
+        +atualizar(T)
+        +buscarPorId(long) Optional~T~
+        +listarTodos() List~T~
+    }
+    class RepositorioMemoria~T~ {
+        <<abstract>>
+    }
+    class MedicaoRepositorioJdbc
+    class ApiEsg {
+        +registrar(ServidorWeb)
+    }
+    FonteDeDados <|.. ImportadorCsv
+    FonteDeDados <|.. SimuladorSensores
+    ServicoColeta --> RegraValidacao : aplica em cadeia
+    ServicoColeta --> CadeiaIntegridade
+    ServicoColeta --> Repositorio
+    ServicoAnalise --> AvaliadorMeta
+    AvaliadorMeta --> RegressaoLinear
+    ServicoAnalise --> Repositorio
+    Repositorio <|.. RepositorioMemoria
+    Repositorio <|.. MedicaoRepositorioJdbc
+    ApiEsg --> ServicoColeta
+    ApiEsg --> ServicoAnalise
