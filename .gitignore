@@ -1,0 +1,4 @@
+out/
+out-test/
+.DS_Store
+*.zip
