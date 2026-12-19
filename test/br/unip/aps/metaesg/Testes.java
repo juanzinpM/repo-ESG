@@ -82,6 +82,7 @@ public final class Testes {
         rodar("Dados de exemplo: carga completa e íntegra", Testes::dadosExemplo);
 
         rodar("API: fluxo completo e códigos HTTP", Testes::api);
+        rodar("API: cadastro de indicador, meta e medição", Testes::apiCadastro);
 
         System.out.println();
         System.out.println(aprovados + " teste(s) aprovado(s), " + falhas.size() + " falha(s).");
@@ -479,6 +480,40 @@ public final class Testes {
                     "exportação CSV sem cabeçalho");
             verificar(Json.lerObjeto(get(cliente, base + "/api/integridade").body()).get("integra") == Boolean.TRUE,
                     "integridade deveria continuar válida após as operações");
+        } finally {
+            servidor.parar();
+        }
+    }
+
+    static void apiCadastro() throws Exception {
+        SistemaEsg s = new SistemaEsg(new Configuracao(), RELOGIO);
+        s.prepararDados();
+        ServidorWeb servidor = new ServidorWeb(java.nio.file.Path.of("web"));
+        new ApiEsg(s).registrar(servidor);
+        int porta = servidor.iniciar(0);
+        HttpClient cliente = HttpClient.newHttpClient();
+        String base = "http://localhost:" + porta;
+        try {
+            String indicador = "{\"codigo\":\"s-04\",\"nome\":\"Rotatividade de colaboradores\","
+                    + "\"pilar\":\"S\",\"unidade\":\"%\",\"agregacao\":\"MEDIA\"}";
+            HttpResponse<String> criado = post(cliente, base + "/api/indicadores", indicador);
+            verificarIgual(201, criado.statusCode());
+            verificarIgual("S-04", Json.lerObjeto(criado.body()).get("codigo"));
+            verificarIgual(422, post(cliente, base + "/api/indicadores", indicador).statusCode());
+            verificarIgual(422, post(cliente, base + "/api/indicadores", "{\"codigo\":\"E-09\",\"nome\":\"X\","
+                    + "\"pilar\":\"G\",\"unidade\":\"%\"}").statusCode());
+            verificarIgual(422, post(cliente, base + "/api/indicadores", "{\"codigo\":\"G-09\",\"nome\":\"X\","
+                    + "\"pilar\":\"G\",\"unidade\":\"%\",\"agregacao\":\"MAXIMO\"}").statusCode());
+
+            verificarIgual(201, post(cliente, base + "/api/metas", "{\"codigo\":\"S-04\",\"tipo\":\"REDUCAO\","
+                    + "\"descricao\":\"Reduzir a rotatividade\",\"valorBase\":\"3,2\",\"periodoBase\":\"2026-06\","
+                    + "\"valorAlvo\":\"2\",\"prazo\":\"2027-12\",\"peso\":\"2\"}").statusCode());
+            for (String mes : new String[] {"2026-07", "2026-08", "2026-09", "2026-10"}) {
+                verificarIgual(201, post(cliente, base + "/api/medicoes",
+                        "{\"codigo\":\"S-04\",\"periodo\":\"" + mes + "\",\"valor\":\"3\"}").statusCode());
+            }
+            boolean avaliada = get(cliente, base + "/api/metas").body().contains("Reduzir a rotatividade");
+            verificar(avaliada, "a meta nova deveria aparecer no diagnóstico");
         } finally {
             servidor.parar();
         }

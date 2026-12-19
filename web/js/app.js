@@ -68,6 +68,7 @@ const esconderDica = () => { tooltip.hidden = true; };
 
 const PAGINAS = {
   painel: { titulo: "Painel", carregar: carregarPainel },
+  cadastros: { titulo: "Cadastros", carregar: carregarCadastros },
   indicadores: { titulo: "Indicadores", carregar: carregarIndicadores },
   coleta: { titulo: "Lançar dados", carregar: carregarColeta },
   riscos: { titulo: "Riscos", carregar: carregarRiscos },
@@ -188,6 +189,72 @@ async function mostrarIndicador(id) {
       <td>${fmtDataHora(m.registradoEm)}</td>
       <td><code title="${esc(m.hash)}">${esc((m.hash || "").slice(0, 12))}…</code></td></tr>`).join("");
 }
+
+async function carregarCadastros() {
+  const [lista, metas] = await Promise.all([api("/api/indicadores"), api("/api/metas")]);
+  const ordemPilar = { AMBIENTAL: 0, SOCIAL: 1, GOVERNANCA: 2 };
+  const indicadores = lista.slice().sort((a, b) =>
+    ordemPilar[a.pilar] - ordemPilar[b.pilar] || a.codigo.localeCompare(b.codigo));
+  indicadoresCache = lista;
+  const sel = document.getElementById("meta-indicador");
+  const escolhido = sel.value;
+  sel.innerHTML = indicadores.map(i =>
+    `<option value="${esc(i.codigo)}">${esc(i.codigo)} ${esc(i.nome)}</option>`).join("");
+  if (escolhido) sel.value = escolhido;
+  const unidade = () => {
+    const i = indicadores.find(x => x.codigo === sel.value);
+    document.getElementById("meta-unidade").textContent = i ? `em ${i.unidade}` : "";
+  };
+  sel.onchange = unidade;
+  unidade();
+  const porIndicador = {};
+  metas.forEach(r => { (porIndicador[r.indicador.id] = porIndicador[r.indicador.id] || []).push(r); });
+  document.querySelector("#tabela-cadastros tbody").innerHTML = indicadores.map(i => {
+    const lista = porIndicador[i.id] || [];
+    const meta = lista.map(r => `${TIPO_META[r.meta.tipo]}: ${fmtNum(r.meta.valorBase, 2)} → ${fmtNum(r.meta.valorAlvo, 2)} até ${fmtMes(r.meta.prazo)}`).join("<br>") || "sem meta";
+    const situacao = lista.map(r => selo(r.status, r.statusRotulo)).join("<br>") || "–";
+    return `<tr><td>${esc(i.codigo)}</td><td>${esc(i.nome)}</td><td>${NOME_PILAR[i.pilar]}</td>
+      <td>${esc(i.unidade)}</td><td>${i.agregacao === "SOMA" ? "Soma" : "Média"}</td>
+      <td>${meta}</td><td>${situacao}</td></tr>`;
+  }).join("");
+}
+
+function esquecerIndicadores() {
+  indicadoresCache = [];
+  document.getElementById("sel-indicador").innerHTML = "";
+  document.getElementById("form-indicador").innerHTML = "";
+}
+
+async function enviarCadastro(evento, url, idMensagem, sucesso) {
+  evento.preventDefault();
+  const dados = Object.fromEntries(new FormData(evento.target));
+  try {
+    const criado = await api(url, {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(dados),
+    });
+    mostrarMensagem(idMensagem, "ok", sucesso(criado));
+    evento.target.reset();
+    esquecerIndicadores();
+    await carregarCadastros();
+    return criado;
+  } catch (erro) {
+    mostrarMensagem(idMensagem, "erro", esc(erro.message));
+    return null;
+  }
+}
+
+document.getElementById("form-novo-indicador").addEventListener("submit", async evento => {
+  const criado = await enviarCadastro(evento, "/api/indicadores", "msg-indicador",
+    i => `Indicador <b>${esc(i.codigo)}</b> cadastrado no pilar ${NOME_PILAR[i.pilar]}. Agora cadastre a meta dele.`);
+  if (criado) {
+    document.getElementById("meta-indicador").value = criado.codigo;
+    document.getElementById("meta-indicador").dispatchEvent(new Event("change"));
+  }
+});
+
+document.getElementById("form-nova-meta").addEventListener("submit", evento =>
+  enviarCadastro(evento, "/api/metas", "msg-meta",
+    m => `Meta nº ${m.id} cadastrada (${TIPO_META[m.tipo]}, ${fmtNum(m.valorBase, 2)} → ${fmtNum(m.valorAlvo, 2)} até ${fmtMes(m.prazo)}).`));
 
 async function carregarColeta() {
   if (!indicadoresCache.length) indicadoresCache = await api("/api/indicadores");

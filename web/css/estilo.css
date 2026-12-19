@@ -57,7 +57,7 @@ a { color: var(--petroleo); }
 .abas { display: flex; gap: 4px; height: 100%; }
 .abas a {
   display: flex; align-items: center; padding: 0 12px; color: #b8c4bf; text-decoration: none;
-  border-bottom: 3px solid transparent; font-weight: 500;
+  border-bottom: 3px solid transparent; font-weight: 500; white-space: nowrap;
 }
 .abas a:hover { color: #fff; }
 .abas a.ativo { color: #fff; border-bottom-color: #7fd3b2; }

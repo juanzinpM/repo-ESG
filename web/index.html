@@ -24,6 +24,7 @@
     </a>
     <nav class="abas" aria-label="Seções">
       <a href="#painel" data-pagina="painel">Painel</a>
+      <a href="#cadastros" data-pagina="cadastros">Cadastros</a>
       <a href="#indicadores" data-pagina="indicadores">Indicadores</a>
       <a href="#coleta" data-pagina="coleta">Lançar dados</a>
       <a href="#riscos" data-pagina="riscos">Riscos</a>
@@ -76,6 +77,69 @@
       <div class="bloco-topo"><h2 id="t-melhorias">Por onde começar</h2></div>
       <p class="nota-bloco">Ordem de prioridade e quantos pontos o índice ganharia se a meta voltasse ao planejado.</p>
       <ol class="lista-melhorias" id="painel-melhorias"></ol>
+    </section>
+  </section>
+
+  <section class="pagina" id="pagina-cadastros" hidden>
+    <h1 class="titulo-pagina">Cadastros</h1>
+    <p class="descricao">Primeiro cadastre o indicador, depois a meta dele. Os valores de cada mês são lançados em Lançar dados.</p>
+    <div class="duas-colunas">
+      <section class="bloco">
+        <h2>1. Novo indicador</h2>
+        <form id="form-novo-indicador" class="formulario">
+          <label>Pilar
+            <select name="pilar" required>
+              <option value="AMBIENTAL">Ambiental (E)</option>
+              <option value="SOCIAL">Social (S)</option>
+              <option value="GOVERNANCA">Governança (G)</option>
+            </select></label>
+          <label>Código <input type="text" name="codigo" maxlength="10" placeholder="S-04" required></label>
+          <label>Nome <input type="text" name="nome" maxlength="80" placeholder="Rotatividade de colaboradores" required></label>
+          <label>Unidade <input type="text" name="unidade" maxlength="20" placeholder="%, tCO₂e, MWh, m³/t" required></label>
+          <label>Consolidação mensal
+            <select name="agregacao">
+              <option value="MEDIA">Média das leituras do mês</option>
+              <option value="SOMA">Soma das leituras do mês</option>
+            </select></label>
+          <label>Referência <input type="text" name="referencia" maxlength="80" placeholder="GRI 401-1; ODS 8.5"></label>
+          <label>Descrição <input type="text" name="descricao" maxlength="200" placeholder="Como o indicador é calculado"></label>
+          <button type="submit" class="botao">Cadastrar indicador</button>
+        </form>
+        <div class="mensagem" id="msg-indicador" role="status"></div>
+      </section>
+      <section class="bloco">
+        <h2>2. Meta do indicador</h2>
+        <form id="form-nova-meta" class="formulario">
+          <label>Indicador <select name="codigo" id="meta-indicador" required></select></label>
+          <label>Tipo de meta
+            <select name="tipo" required>
+              <option value="REDUCAO">Redução (o valor deve cair)</option>
+              <option value="AUMENTO">Aumento (o valor deve subir)</option>
+              <option value="LIMITE">Limite máximo (não pode passar do alvo)</option>
+            </select></label>
+          <label>Descrição <input type="text" name="descricao" maxlength="120" placeholder="Reduzir a rotatividade para 2% até 2027" required></label>
+          <label>Valor de base <span class="unidade" id="meta-unidade"></span>
+            <input type="text" name="valorBase" inputmode="decimal" placeholder="3,2" required></label>
+          <label>Mês da base <input type="month" name="periodoBase" required></label>
+          <label>Valor alvo <input type="text" name="valorAlvo" inputmode="decimal" placeholder="2,0" required></label>
+          <label>Prazo <input type="month" name="prazo" required></label>
+          <label>Peso (1 a 3)
+            <select name="peso"><option>1</option><option selected>2</option><option>3</option></select></label>
+          <label>Ação sugerida <input type="text" name="acaoSugerida" maxlength="200" placeholder="O que fazer se a meta atrasar"></label>
+          <button type="submit" class="botao">Cadastrar meta</button>
+        </form>
+        <div class="mensagem" id="msg-meta" role="status"></div>
+      </section>
+    </div>
+    <section class="bloco">
+      <div class="bloco-topo"><h2>Indicadores cadastrados</h2></div>
+      <div class="tabela-rolagem">
+        <table class="tabela" id="tabela-cadastros">
+          <thead><tr><th>Código</th><th>Indicador</th><th>Pilar</th><th>Unidade</th><th>Consolidação</th>
+            <th>Meta</th><th>Situação</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
     </section>
   </section>
 

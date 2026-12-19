@@ -9,10 +9,12 @@ import br.unip.aps.metaesg.coleta.LeituraBruta;
 import br.unip.aps.metaesg.coleta.ServicoColeta;
 import br.unip.aps.metaesg.excecao.NaoEncontradoException;
 import br.unip.aps.metaesg.excecao.RegraNegocioException;
+import br.unip.aps.metaesg.modelo.Agregacao;
 import br.unip.aps.metaesg.modelo.Indicador;
 import br.unip.aps.metaesg.modelo.Medicao;
 import br.unip.aps.metaesg.modelo.Meta;
 import br.unip.aps.metaesg.modelo.OrigemDado;
+import br.unip.aps.metaesg.modelo.Pilar;
 import br.unip.aps.metaesg.modelo.StatusMeta;
 import br.unip.aps.metaesg.web.Requisicao;
 import br.unip.aps.metaesg.web.Resposta;
@@ -43,6 +45,7 @@ public class ApiEsg {
         s.adicionar("GET", "/api/info", r -> Resposta.ok(info()));
         s.adicionar("GET", "/api/painel", r -> Resposta.ok(painel()));
         s.adicionar("GET", "/api/indicadores", r -> Resposta.ok(sistema.getIndicadores().listarTodos()));
+        s.adicionar("POST", "/api/indicadores", this::criarIndicador);
         s.adicionar("GET", "/api/indicadores/{id}", r -> Resposta.ok(analise.detalharIndicador(r.parametroLong("id"))));
         s.adicionar("GET", "/api/metas", r -> Resposta.ok(analise.avaliarMetas()));
         s.adicionar("POST", "/api/metas", this::criarMeta);
@@ -145,6 +148,31 @@ public class ApiEsg {
             throw new RegraNegocioException("O arquivo CSV está vazio.");
         }
         return Resposta.ok(coleta.coletar(new ImportadorCsv(r.corpo(), r.consulta().get("nome"))));
+    }
+
+    private Resposta criarIndicador(Requisicao r) {
+        Map<String, Object> json = r.corpoJson();
+        String codigo = Requisicao.texto(json, "codigo").trim().toUpperCase(Locale.ROOT);
+        if (sistema.getIndicadores().buscarPorCodigo(codigo).isPresent()) {
+            throw new RegraNegocioException("Já existe um indicador com o código " + codigo + ".");
+        }
+        try {
+            Pilar pilar = Pilar.de(Requisicao.texto(json, "pilar"));
+            if (!codigo.startsWith(pilar.getSigla() + "-")) {
+                throw new RegraNegocioException("O código de um indicador " + pilar.getNome().toLowerCase(Locale.ROOT)
+                        + " deve começar com " + pilar.getSigla() + "-, por exemplo " + pilar.getSigla() + "-04.");
+            }
+            Agregacao agregacao = Agregacao.valueOf(
+                    Requisicao.textoOpcional(json, "agregacao", "MEDIA").toUpperCase(Locale.ROOT));
+            Indicador indicador = new Indicador(codigo, Requisicao.texto(json, "nome"), pilar,
+                    Requisicao.texto(json, "unidade"), agregacao,
+                    Requisicao.textoOpcional(json, "referencia", ""),
+                    Requisicao.textoOpcional(json, "descricao", ""));
+            return Resposta.criado(sistema.getIndicadores().salvar(indicador));
+        } catch (IllegalArgumentException e) {
+            throw new RegraNegocioException(e.getMessage().startsWith("No enum")
+                    ? "A consolidação mensal deve ser SOMA ou MEDIA." : e.getMessage());
+        }
     }
 
     private Resposta criarMeta(Requisicao r) {
