@@ -1,0 +1,26 @@
+flowchart LR
+    subgraph F[Fontes de dados]
+        F1[Formulário web]
+        F2[Planilha CSV]
+        F3[Medidores IoT<br/>simulados]
+        F4[Outros sistemas<br/>via API]
+    end
+    subgraph SV[Servidor Java - MetaESG]
+        direction TB
+        W[Camada de Visualização<br/>ServidorWeb + ApiEsg<br/>REST / JSON]
+        C[Camada de Coleta<br/>ServicoColeta<br/>validação + cadeia SHA-256]
+        A[Camada de Análise<br/>ServicoAnalise<br/>regressão, índice, alertas]
+        R[(Repositórios<br/>memória ou PostgreSQL)]
+        W --> C
+        W --> A
+        C --> R
+        A --> R
+    end
+    subgraph NV[Navegador]
+        P[Painel HTML + CSS<br/>gráficos D3.js]
+    end
+    F1 --> W
+    F2 --> W
+    F4 --> W
+    F3 -->|ColetorAgendado| C
+    P <-->|HTTP + JSON| W

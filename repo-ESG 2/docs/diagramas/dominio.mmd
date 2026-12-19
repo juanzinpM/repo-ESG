@@ -1,0 +1,78 @@
+classDiagram
+    direction TB
+    class Entidade {
+        <<abstract>>
+        -long id
+        +getId() long
+        +isNova() boolean
+    }
+    class Jsonavel {
+        <<interface>>
+        +paraMapa() Map
+    }
+    class Indicador {
+        -String codigo
+        -String nome
+        -Pilar pilar
+        -String unidade
+        -Agregacao agregacao
+        +isPercentual() boolean
+    }
+    class Meta {
+        <<abstract>>
+        -long indicadorId
+        -double valorBase
+        -YearMonth periodoBase
+        -double valorAlvo
+        -YearMonth prazo
+        -int peso
+        +progressoBruto(double)* double
+        +variacaoFavoravel(double)* boolean
+        +progresso(double) double
+        +progressoPlanejado(YearMonth) double
+        +atingida(double) boolean
+        +criar(tipo, ...)$ Meta
+    }
+    class MetaReducao {
+        +progressoBruto(double) double
+    }
+    class MetaAumento {
+        +progressoBruto(double) double
+    }
+    class MetaLimite {
+        +progressoBruto(double) double
+        +progressoPlanejado(YearMonth) double
+    }
+    class Medicao {
+        -long indicadorId
+        -YearMonth periodo
+        -double valor
+        -OrigemDado origem
+        -StatusMedicao status
+        -String hashAnterior
+        -String hash
+        +conteudoParaHash() String
+    }
+    class Pilar {
+        <<enumeration>>
+        AMBIENTAL
+        SOCIAL
+        GOVERNANCA
+    }
+    class Agregacao {
+        <<enumeration>>
+        SOMA
+        MEDIA
+        +aplicar(List)* double
+    }
+    Jsonavel <|.. Entidade
+    Entidade <|-- Meta
+    Entidade <|-- Indicador
+    Entidade <|-- Medicao
+    Meta <|-- MetaReducao
+    Meta <|-- MetaAumento
+    Meta <|-- MetaLimite
+    Meta "0..*" --> "1" Indicador : acompanha
+    Medicao "0..*" --> "1" Indicador : mede
+    Indicador --> Pilar
+    Indicador --> Agregacao
