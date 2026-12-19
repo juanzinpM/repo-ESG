@@ -1,0 +1,28 @@
+sequenceDiagram
+    autonumber
+    actor U as Usuário
+    participant N as Navegador (app.js)
+    participant S as ServidorWeb / ApiEsg
+    participant C as ServicoColeta
+    participant R as Regras de validação
+    participant B as MedicaoRepositorio
+    U->>N: preenche o formulário e clica em Registrar
+    N->>S: POST /api/medicoes (JSON)
+    S->>C: registrar(LeituraBruta)
+    C->>C: converte período e valor
+    C->>R: avaliar(medição, contexto) para cada regra
+    alt alguma regra rejeita
+        R-->>C: Veredito REJEITADA
+        C-->>S: RegraNegocioException
+        S-->>N: 422 {mensagem}
+        N-->>U: exibe o erro em vermelho
+    else aprovada ou suspeita
+        R-->>C: APROVADA / SUSPEITA
+        C->>B: buscarUltima() (hash anterior)
+        C->>B: salvar(medição)
+        C->>C: hash = SHA-256(hashAnterior + dados)
+        C->>B: atualizar(medição)
+        C-->>S: Medicao
+        S-->>N: 201 {medição}
+        N-->>U: confirma o registro
+    end
